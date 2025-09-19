@@ -65,11 +65,15 @@ batch capture sample fastqs
 
 For the config file necessary for this workflow, you will first need to generate it. To do so, run the following command line:
 
-```snakemake-run-cellranger --workflow GEX --get-default-config```
+```
+snakemake-run-cellranger --workflow GEX --get-default-config
+```
 
 By default, our tool will create a config file named `GEX_default_config.yaml` but if you want to personalize it, just add a name after the `--get-default-config` flag, like so:
 
-```snakemake-run-cellranger --workflow GEX --get-default-config GEX_config.yaml```
+```
+snakemake-run-cellranger --workflow GEX --get-default-config GEX_config.yaml
+```
 
 Once generated, your config file will look like this:
 
@@ -93,7 +97,9 @@ Now that we have a default config file, it is necessary to update it with the da
 
 The first parameter, `reference`, is the path to the reference transcriptome for the data you are working with built with [cellranger mkref](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-mr). For our tutorial, we are gonna use the reference transcriptome publicly available at the 10x Genomics website which can be found [here](https://www.10xgenomics.com/support/software/cell-ranger/downloads). If you would like to use it as well, download it by using the following command and unzip it.
 
-`wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"`
+```
+wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"
+```
 
 ***
 
