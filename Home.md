@@ -43,8 +43,57 @@ You may skip to the data modality of your interest: [GEX](#GEX), [ATAC](#ATAC), 
 
 # GEX
 ### 1. Prepare GEX input files 
+
+For the GEX workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries. This file, which we will call `libraries_list_GEX.tsv` during this tutorial, follows the following format:
+
+```
+batch capture sample fastqs
+B 1 ABC-B-1 /data/GEX/fastqs/
+```
+
+In which `batch` is the batch ID for grouping captures, with no underscores allowed; `capture` is the capture identifier, with no underscores allowed as well; `sample` is the prefix of the filenames of FASTQs to select; and `fastqs` contains the full path(s) to the where the input FASTQ files are located - if providing multiple paths, separate them with commas. 
+
+As such, with our example dataset, the `libraries_list_GEX.tsv` will look like this:
+
+```
+batch capture sample fastqs
+1 L1 pbmc_unsorted_3k ~/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/gex_L1
+1 L2 pbmc_unsorted_3k ~/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/gex_L2
+```
+
 ### 2. Set GEX config file
+
+For the config file necessary for this workflow, you will first need to generate it. To do so, run the following command line:
+
+```snakemake-run-cellranger --workflow GEX --get-default-config```
+
+By default, our tool will create a config file named `GEX_default_config.yaml` but if you want to personalize it, just add a name after the `--get-default-config` flag, like so:
+
+```snakemake-run-cellranger --workflow GEX --get-default-config GEX_config.yaml```
+
+Once generated, your config file will look like this:
+
+```
+reference: /path/to/cellranger-reference
+libraries_GEX: /path/to/libraries_list_GEX.tsv
+HPC_mode: ''
+chemistry: auto
+mempercore: ''
+normalize: none
+directories_suffix: none
+directories:
+  LOGS_DIR: 00_LOGS
+  CELLRANGERGEX_COUNT_DIR: 01_CELLRANGERGEX_COUNT
+  CELLRANGERGEX_AGGR_DIR: 02_CELLRANGERGEX_AGGR
+```
+
 ### 3. GEX Config file parameters
+
+Now that we have a default config file, it is necessary to update it with the data we have.
+
+The first parameter, `reference`, is the path to the reference transcriptome for the data you are working with built with [cellranger mkref](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-mr). For our tutorial, we are gonna use the reference transcriptome publicly available at the 10x Genomics website which can be found [here](https://www.10xgenomics.com/support/software/cell-ranger/downloads). If you would like to use it as well, download it by using the following command and unzip it.
+
+`wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"`
 
 ***
 
