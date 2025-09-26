@@ -1,16 +1,15 @@
 # Tutorial
 
-In this tutorial, we will teach you how to successfully run our tool with a publicly available dataset. Please, read this tutorial carefully and if any problems arise, feel free to [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) in case your situation hasn't been addressed previously.
+In this tutorial, we will teach you how to successfully run our tool with a publicly available dataset. Please, read this tutorial carefully and if any problems arise, feel free to [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) in case your situation has not been addressed previously. If you have not installed our tool yet, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
 
 The tutorial is structured in three main sections: retrieving the test dataset, preparing the input files, and running the tool. Feel free to skip to any section of interest with the following table of contents: 
 
 ## Table of Contents
 
 * [Set up your tutorial environment](#Set-up-your-tutorial-environment)
-  * [1. Download the data](#1-Download-the-data)
+  * [1. Download the test data](#1-Download-the-test-data)
   * [2. Organize the directory structure](#2-Organize-the-directory-structure)
-  * [3. Verify the download](#3-Verify-the-download)
-  * [4. Launch the conda environment](#4-Launch-the-conda-environment)
+  * [3. Launch the conda environment](#3-Launch-the-conda-environment)
 * [GEX](#GEX)
   * [1. Prepare input files](#1-Prepare-GEX-input-files)
   * [2. Set config file](#2-Set-GEX-config-file)
@@ -32,17 +31,113 @@ The tutorial is structured in three main sections: retrieving the test dataset, 
 ***
 
 # Set up your tutorial environment
-### 1. Download the data
-For our tutorial, we are gonna use the reference transcriptome publicly available at the 10x Genomics website which can be found [here](https://www.10xgenomics.com/support/software/cell-ranger/downloads). If you would like to use it as well, download it by using the following command and unzip it.
+
+### 1. Download the test data
+
+For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset from 10x Genomics. This dataset is useful because it will work with the GEX, ATAC, or ARC sections of this tutorial. To download it, use the following command and unzip it.
+
+```bash 
+wget "https://s3-us-west-2.amazonaws.com/10x.files/samples/cell-arc/2.0.0/pbmc_unsorted_3k/pbmc_unsorted_3k_fastqs.tar"
+```
+
+Once unzipped, it should look like this:
 
 ```bash
+$ tree ~/cellranger-snakemake/tests/pbmc_unsorted_3k/
+pbmc_unsorted_3k
+├── atac
+│   ├── pbmc_unsorted_3k_S3_L001_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R2_001.fastq.gz
+│   └── pbmc_unsorted_3k_S3_L004_R3_001.fastq.gz
+└── gex
+    ├── pbmc_unsorted_3k_S01_L003_I1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_I2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_R1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_R2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_I1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_I2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_R1_001.fastq.gz
+    └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
+```
+
+Furthermore, we are also going to utilize a shared [publicly reference](https://www.10xgenomics.com/support/software/cell-ranger/downloads) from 10x Genomics that works for both GEX, ATAC, and ARC. If you would like to use it as well, download it by using the following command and unzip it.
+
+```bash 
 wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"
 ```
 
 ### 2. Organize the directory structure
-### 3. Verify the download
-### 4. Launch the conda environment
 
+For the sake of simplicity and speed, we will subset and rearrange the test dataset above. This will allow you to swiftly follow the tutorial without compromising your ability to experience all capabilities of our tool. Basically, we will select and split two different lanes from both ATAC and GEX into their own directories, and use them for the rest of the tutorial.
+
+For this, while in ```~/cellranger-snakemake/tests/pbmc_unsorted_3k``` (or wherever you downloaded the dataset), run the following chunck of code:
+
+```bash
+mkdir atac_L3
+mkdir atac_L4
+mv atac/pbmc_unsorted_3k_S3_L003_* atac_L3/
+mv atac/pbmc_unsorted_3k_S3_L004_* atac_L4/
+mkdir gex_L3
+mkdir gex_L4
+mv gex/pbmc_unsorted_3k_S01_L003_* gex_L3/
+mv gex/pbmc_unsorted_3k_S01_L004_* gex_L4/
+```
+
+Once you are done, you may remove the other extra folders. At the end, this should be the final structure of the test dataset:
+
+```bash
+$ tree ~/cellranger-snakemake/tests/pbmc_unsorted_3k/
+pbmc_unsorted_3k
+├── atac_L3
+│   ├── pbmc_unsorted_3k_S3_L003_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R2_001.fastq.gz
+│   └── pbmc_unsorted_3k_S3_L003_R3_001.fastq.gz
+├── atac_L4
+│   ├── pbmc_unsorted_3k_S3_L004_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R2_001.fastq.gz
+│   └── pbmc_unsorted_3k_S3_L004_R3_001.fastq.gz
+├── gex_L3
+│   ├── pbmc_unsorted_3k_S01_L003_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S01_L003_I2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S01_L003_R1_001.fastq.gz
+│   └── pbmc_unsorted_3k_S01_L003_R2_001.fastq.gz
+└── gex_L4
+    ├── pbmc_unsorted_3k_S01_L004_I1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_I2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_R1_001.fastq.gz
+    └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
+```
+
+### 3. Launch the conda environment
+
+In case you have not already, you need to activate the conda environment of our tool in order to use it. The command line to do so is the following:
+
+```bash
+conda activate cellranger-snakemake
+```
+
+To make sure it is working as intended, run the following command line:
+
+```bash
+snakemake-run-cellranger --help 
+```
+
+In case the command line above does not work, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
 ***
 
 You may skip to the data modality of your interest: [GEX](#GEX), [ATAC](#ATAC), [ARC](#ARC).
