@@ -73,10 +73,10 @@ pbmc_unsorted_3k
     └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
 ```
 
-Furthermore, we are also going to utilize a shared [publicly reference](https://www.10xgenomics.com/support/software/cell-ranger/downloads) from 10x Genomics that works for both GEX, ATAC, and ARC. If you would like to use it as well, download it by using the following command and unzip it.
+Furthermore, we are also going to utilize a shared [publicly reference](https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads) from 10x Genomics that works for both GEX, ATAC, and ARC. If you would like to use it as well, download it by using the following command and unzip it.
 
 ```bash 
-wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"
+wget "https://cf.10xgenomics.com/supp/cell-arc/refdata-cellranger-arc-GRCh38-2024-A.tar.gz"
 ```
 
 ### 2. Organize the directory structure
@@ -227,7 +227,7 @@ The next parameter, ```normalize```, is used to specify which normalization mode
 
 **Organizing output directories**
 
-Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERGEX_COUNT_DIR```, and ```CELLRANGERGEX_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common prefix for all directories by adding a value to ```directories_prefix```. 
+Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERGEX_COUNT_DIR```, and ```CELLRANGERGEX_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
 
 - `directories_suffix`:
 - `directories`:
@@ -259,19 +259,25 @@ directories:
 
 For the ATAC workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries. This file, which we will call `libraries_list_ATAC.tsv` during this tutorial, follows the following format:
 
-```
+| batch | capture | sample  | fastqs                   |
+|-------|---------|---------|--------------------------|
+| A     | 1       | ABC-A-1 | path/to/data/ATAC/fastqs/ |
+| A     | 2       | IJK-A-2 | path/to/data/ATAC/fastqs/ |
+| B     | 1       | XYZ-A-1 | path/to/data/ATAC/fastqs/ |
+
+Column descriptions:
+- `batch`: batch ID for grouping captures
+- `capture`: capture identifier or lane on the 10X chip
+- `sample`: prefix of the filenames of FASTQs to select
+- `fastqs`: full path(s) to where the input FASTQ files are located - if providing multiple paths, separate them with commas.
+
+For this section of the tutorial, we will use the file `libraries_list_ATAC.tsv`, which looks like this:
+
+```shell
+$ cat libraries_list_ATAC.tsv
 batch capture sample fastqs
-B 1 ABC-B-1 /data/ATAC/fastqs/
-```
-
-In which `batch` is the batch ID for grouping captures, with no underscores allowed; `capture` is the capture identifier, with no underscores allowed as well; `sample` is the prefix of the filenames of FASTQs to select; and `fastqs` contains the full path(s) to the where the input FASTQ files are located - if providing multiple paths, separate them with commas. 
-
-As such, with our example dataset, the `libraries_list_ATAC.tsv` will look like this:
-
-```
-batch capture sample fastqs
-1 L1 pbmc_unsorted_3k ~/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L1
-1 L2 pbmc_unsorted_3k ~/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L2
+1 L3 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L3
+1 L4 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L4
 ```
 
 ### 2. Set ATAC config file
@@ -290,7 +296,7 @@ snakemake-run-cellranger --workflow ATAC --get-default-config ATAC_config.yaml
 
 Once generated, your config file by default will look like this:
 
-```
+```yaml
 reference: /path/to/cellranger-reference
 libraries_ATAC: /path/to/libraries_list_ATAC.tsv
 HPC_mode: ''
@@ -306,31 +312,47 @@ directories:
 
 ### 3. ATAC Config file parameters
 
-Now that we have a default config file, it is necessary to update it with the data we have.
+Now that we have a default config file, it is necessary to update it with the data we have. Here are descriptions of each parameter:
 
-The first parameter, `reference`, is the path to the reference for the data you are working with built with [cellranger-atac mkref](https://www.10xgenomics.com/support/cn/software/cell-ranger-atac/2.1/tutorials/inputs/creating-a-reference-package-mkref). For our tutorial, we are gonna use the reference transcriptome publicly available at the 10x Genomics website which can be found [here](https://www.10xgenomics.com/support/software/cell-ranger/downloads). If you would like to use it as well, download it by using the following command and unzip it.
+**Necessary paths**:
 
-```
-wget "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38-2024-A.tar.gz"
-```
+These are paths to important files to start `cellranger-snakemake`:
+- `reference`: path to the reference transcriptome for the data you are working with built with [cellranger-atac mkref](https://www.10xgenomics.com/support/cn/software/cell-ranger-atac/2.1/tutorials/inputs/creating-a-reference-package-mkref).
+- `libraries_ATAC`: full path for the [`libraries_list_ATAC.tsv`](#1-Prepare-ATAC-input-files)
 
-The second parameter, ```libraries_ ATAC```, is the full path for the tab-separated library file generated [earlier](#1-Prepare-ATAC-input-files) in this tutorial. In our case, it is ```libraries_list_ATAC.tsv```. 
+**HPC scheduler settings**:
 
 The next two parameters, ```HPC_mode``` and ```mempercore```, are related to HPC scheduler settings. ```HPC_mode``` can be either "slurm", "pbs", "sge", or "" for local. Once ```HPC_mode``` is set, you may specify how many GB of RAM per CPU core using ```mempercore```. Note that if ```HPC_mode``` is empty (running locally), ```mempercore``` must also be empty. 
 
-The next parameter, ```chemistry```, is used to specify the assay configuration for [cellranger-atac count](https://www.10xgenomics.com/support/software/cell-ranger-atac/2.1/tutorials/running-pipelines/single-library-analysis-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
+- `HPC_mode`: "slurm", "pbs", "sge", or "" for local
+- `mempercore`: int or None
+
+**[cellranger-atac count](https://www.10xgenomics.com/support/software/cell-ranger-atac/2.1/tutorials/running-pipelines/single-library-analysis-count) settings**
+
+The `chemistry` parameter is used to specify the assay configuration for [cellranger-atac count](https://www.10xgenomics.com/support/software/cell-ranger-atac/2.1/tutorials/running-pipelines/single-library-analysis-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
 
 The next parameter, ```normalize```, is used to specify which normalization mode to be used during the [cellranger-atac aggr](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr) step of our workflow. The values can be either "mapped" or "none". Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) to learn how normalization mode may affect your data.
 
-Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERATAC_COUNT_DIR```, and ```CELLRANGERATAC_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common prefix for all directories by adding a value to ```directories_prefix```. 
+
+- `chemistry`:
+- `normalize`:
+
+**Organizing output directories**
+
+Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERATAC_COUNT_DIR```, and ```CELLRANGERATAC_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
+
+- `directories_suffix`:
+- `directories`:
+
+
 
 For this tutorial, this is how the final config file looks like:
 
-```
+```yaml
 reference: ~/cellranger-snakemake/tests/refdata-cellranger-arc-GRCh38-2024-A
 libraries_ATAC: ~/cellranger-snakemake/tests/libraries_list_ATAC.tsv
 HPC_mode: 'slurm'
-chemistry: auto
+chemistry: ARC-v1
 mempercore: 8
 normalize: none
 directories_suffix: none
@@ -339,6 +361,8 @@ directories:
   CELLRANGERATAC_COUNT_DIR: 01_CELLRANGERATAC_COUNT
   CELLRANGERATAC_AGGR_DIR: 02_CELLRANGERATAC_AGGR
 ```
+
+**NOTICE** Here we changed the `chemistry` parameter to `ARC-v1` so that the ATAC tutorial can be compatible with single cell RNAseq data produced from the 10X dataset: [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). 
 
 ***
 
