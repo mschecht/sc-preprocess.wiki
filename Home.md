@@ -8,8 +8,10 @@ The tutorial is structured in three main sections: retrieving the test dataset, 
 
 - [Tutorial](#tutorial)
   - [Table of Contents](#table-of-contents)
-- [Set up your tutorial environment](#set-up-your-tutorial-environment)
-    - [1. Download the test data](#1-download-the-test-data)
+- [Set up your tutorial and development environment](#set-up-your-tutorial-and-development-environment)
+    - [1. Download PBMC 3k Dataset](#1-download-pbmc-3k-dataset)
+    - [2. Verify initial download dataset Structure](#2-verify-initial-download-dataset-structure)
+    - [3. Re-organize the directory structure for GEX and ATAC testing](#3-re-organize-the-directory-structure-for-gex-and-atac-testing)
     - [2. Launch the conda environment](#2-launch-the-conda-environment)
 - [GEX](#gex)
     - [1. Prepare GEX input files](#1-prepare-gex-input-files)
@@ -31,16 +33,98 @@ The tutorial is structured in three main sections: retrieving the test dataset, 
 
 ***
 
-# Set up your tutorial environment
+# Set up your tutorial and development environment
 
-### 1. Download the test data
+This wiki tutorial will setup a test dataset for `cellranger-snakemake` for both new users as well as developers who need test cases for each of the workflow modes.  Follow the steps below to download, set up the required test datasets, and run basic commands. 
 
-For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset from 10x Genomics. This dataset is useful because it will work with the GEX, ATAC, or ARC sections of this tutorial. To get started follow the download instructions in this README here: `path/to/cellranger-snakemake/tests/README.md`
+### 1. Download PBMC 3k Dataset
+
+For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/products/epi-multiome) 10x Genomics dataset called [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). This dataset is useful because it's multiomics, thus it will work with the GEX, ATAC, and ARC sections of this tutorial.
 
 To start, please navigate to the test directory:
 
 ```bash
-cd path/to/cellranger-snakemake/tests
+CELLRANGER_PATH=""
+cd "${CELLRANGER_PATH}"/tests
+```
+
+From here, we will download the test dataset:
+
+```bash
+# Create directory for downloaded files
+mkdir -p 00_TEST_DATA/
+cd 00_TEST_DATA/
+
+# Download FASTQ files (tar archive)
+wget https://s3-us-west-2.amazonaws.com/10x.files/samples/cell-arc/2.0.0/pbmc_unsorted_3k/pbmc_unsorted_3k_fastqs.tar
+
+# Download library CSV file
+wget https://cf.10xgenomics.com/samples/cell-arc/2.0.0/pbmc_unsorted_3k/pbmc_unsorted_3k_library.csv
+
+# Extract the FASTQ files
+tar -xf pbmc_unsorted_3k_fastqs.tar
+
+# Clean up
+rm pbmc_unsorted_3k_fastqs.tar
+
+cd ..
+```
+
+### 2. Verify initial download dataset Structure
+
+After extraction, your `00_TEST_DATA` directory should contain:
+
+```bash
+$ tree 00_TEST_DATA/pbmc_unsorted_3k/
+00_TEST_DATA/pbmc_unsorted_3k/
+├── atac/
+│   ├── pbmc_unsorted_3k_S3_L001_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L001_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L002_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R2_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L003_R3_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_I1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R1_001.fastq.gz
+│   ├── pbmc_unsorted_3k_S3_L004_R2_001.fastq.gz
+│   └── pbmc_unsorted_3k_S3_L004_R3_001.fastq.gz
+└── gex/
+    ├── pbmc_unsorted_3k_S01_L003_I1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_I2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_R1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L003_R2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_I1_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_I2_001.fastq.gz
+    ├── pbmc_unsorted_3k_S01_L004_R1_001.fastq.gz
+    └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
+```
+
+### 3. Re-organize the directory structure for GEX and ATAC testing
+
+Here we will subset and rearrange the 10x multiome ARC test [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset to include separate GEX and ATAC test datasets: 
+
+```bash
+cd "${CELLRANGER_PATH}"/tests/00_TEST_DATA/pbmc_unsorted_3k/
+
+# subset ATAC test data
+mkdir atac_L3
+mkdir atac_L4
+cp atac/pbmc_unsorted_3k_S3_L003_* atac_L3/
+cp atac/pbmc_unsorted_3k_S3_L004_* atac_L4/
+
+# subset GEX data
+mkdir gex_L3
+mkdir gex_L4
+cp gex/pbmc_unsorted_3k_S01_L003_* gex_L3/
+cp gex/pbmc_unsorted_3k_S01_L004_* gex_L4/
+
+cd - 
 ```
 
 ### 2. Launch the conda environment
@@ -83,9 +167,9 @@ For this section of the tutorial, we will use the file `libraries_list_GEX.tsv`,
 
 ```shell
 $ cat libraries_list_GEX.tsv
-batch capture sample fastqs
-1 L1 pbmc_unsorted_3k 00_TEST_DATA/pbmc_unsorted_3k/gex_L1
-1 L2 pbmc_unsorted_3k 00_TEST_DATA/pbmc_unsorted_3k/gex_L2
+batch	capture	sample	fastqs
+1	L3	pbmc_unsorted_3k	00_TEST_DATA/pbmc_unsorted_3k/gex_L3
+1	L4	pbmc_unsorted_3k	00_TEST_DATA/pbmc_unsorted_3k/gex_L4
 ```
 
 ### 2. Set GEX config file
