@@ -6,27 +6,28 @@ The tutorial is structured in three main sections: retrieving the test dataset, 
 
 ## Table of Contents
 
-* [Set up your tutorial environment](#Set-up-your-tutorial-environment)
-  * [1. Download the test data](#1-Download-the-test-data)
-  * [2. Organize the directory structure](#2-Organize-the-directory-structure)
-  * [3. Launch the conda environment](#3-Launch-the-conda-environment)
-* [GEX](#GEX)
-  * [1. Prepare input files](#1-Prepare-GEX-input-files)
-  * [2. Set config file](#2-Set-GEX-config-file)
-  * [3. Config file parameters](#3-GEX-Config-file-parameters)
-* [ATAC](#ATAC)
-  * [1. Prepare input files](#1-Prepare-ATAC-input-files)
-  * [2. Set config file](#2-Set-ATAC-config-file)
-  * [3. Config file parameters](#3-ATAC-Config-file-parameters)
-* [ARC](#ARC)
-  * [1. Prepare input files](#1-Prepare-ARC-input-files)
-  * [2. Set config file](#2-Set-ARC-config-file)
-  * [3. Config file parameters](#3-ARC-Config-file-parameters)
-* [Running the workflow](#Running-the-workflow)
-  * [1. Run a dry run](#1-Run-a-dry-run)
-  * [2. Make a dag file](#2-Make-a-dag-file)
-  * [3. Run the tool!](#3-Run-the-tool!)
-  * [4. Launching on HPC](#3-Launching-on-HPC)
+- [Tutorial](#tutorial)
+  - [Table of Contents](#table-of-contents)
+- [Set up your tutorial environment](#set-up-your-tutorial-environment)
+    - [1. Download the test data](#1-download-the-test-data)
+    - [2. Launch the conda environment](#2-launch-the-conda-environment)
+- [GEX](#gex)
+    - [1. Prepare GEX input files](#1-prepare-gex-input-files)
+    - [2. Set GEX config file](#2-set-gex-config-file)
+    - [3. GEX Config file parameters](#3-gex-config-file-parameters)
+- [ATAC](#atac)
+    - [1. Prepare ATAC input files](#1-prepare-atac-input-files)
+    - [2. Set ATAC config file](#2-set-atac-config-file)
+    - [3. ATAC Config file parameters](#3-atac-config-file-parameters)
+- [ARC](#arc)
+    - [1. Prepare ARC input files](#1-prepare-arc-input-files)
+    - [2. Set ARC config file](#2-set-arc-config-file)
+    - [3. ARC Config file parameters](#3-arc-config-file-parameters)
+- [Running the workflow](#running-the-workflow)
+    - [1. Run a dry run](#1-run-a-dry-run)
+    - [2. make a dag file](#2-make-a-dag-file)
+    - [3. Run the tool!](#3-run-the-tool)
+    - [4. Launching on HPC](#4-launching-on-hpc)
 
 ***
 
@@ -34,96 +35,15 @@ The tutorial is structured in three main sections: retrieving the test dataset, 
 
 ### 1. Download the test data
 
-For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset from 10x Genomics. This dataset is useful because it will work with the GEX, ATAC, or ARC sections of this tutorial. To download it, use the following command and unzip it.
+For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset from 10x Genomics. This dataset is useful because it will work with the GEX, ATAC, or ARC sections of this tutorial. To get started follow the download instructions in this README here: `path/to/cellranger-snakemake/tests/README.md`
 
-```bash 
-wget "https://s3-us-west-2.amazonaws.com/10x.files/samples/cell-arc/2.0.0/pbmc_unsorted_3k/pbmc_unsorted_3k_fastqs.tar"
-```
-
-Once unzipped, it should look like this:
+To start, please navigate to the test directory:
 
 ```bash
-$ tree ~/cellranger-snakemake/tests/pbmc_unsorted_3k/
-pbmc_unsorted_3k
-├── atac
-│   ├── pbmc_unsorted_3k_S3_L001_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L001_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L001_R2_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L001_R3_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L002_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L002_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L002_R2_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L002_R3_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_R2_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_R3_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L004_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L004_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L004_R2_001.fastq.gz
-│   └── pbmc_unsorted_3k_S3_L004_R3_001.fastq.gz
-└── gex
-    ├── pbmc_unsorted_3k_S01_L003_I1_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L003_I2_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L003_R1_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L003_R2_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L004_I1_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L004_I2_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L004_R1_001.fastq.gz
-    └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
+cd path/to/cellranger-snakemake/tests
 ```
 
-Furthermore, we are also going to utilize a shared [publicly reference](https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads) from 10x Genomics that works for both GEX, ATAC, and ARC. If you would like to use it as well, download it by using the following command and unzip it.
-
-```bash 
-wget "https://cf.10xgenomics.com/supp/cell-arc/refdata-cellranger-arc-GRCh38-2024-A.tar.gz"
-```
-
-### 2. Organize the directory structure
-
-For the sake of simplicity and speed, we will subset and rearrange the test dataset above. This will allow you to swiftly follow the tutorial without compromising your ability to experience all capabilities of our tool. Basically, we will select and split two different lanes from both ATAC and GEX into their own directories, and use them for the rest of the tutorial.
-
-For this, while in ```~/cellranger-snakemake/tests/pbmc_unsorted_3k``` (or wherever you downloaded the dataset), run the following chunck of code:
-
-```bash
-mkdir atac_L3
-mkdir atac_L4
-mv atac/pbmc_unsorted_3k_S3_L003_* atac_L3/
-mv atac/pbmc_unsorted_3k_S3_L004_* atac_L4/
-mkdir gex_L3
-mkdir gex_L4
-mv gex/pbmc_unsorted_3k_S01_L003_* gex_L3/
-mv gex/pbmc_unsorted_3k_S01_L004_* gex_L4/
-```
-
-Once you are done, you may remove the other extra folders. At the end, this should be the final structure of the test dataset:
-
-```bash
-$ tree ~/cellranger-snakemake/tests/pbmc_unsorted_3k/
-pbmc_unsorted_3k
-├── atac_L3
-│   ├── pbmc_unsorted_3k_S3_L003_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L003_R2_001.fastq.gz
-│   └── pbmc_unsorted_3k_S3_L003_R3_001.fastq.gz
-├── atac_L4
-│   ├── pbmc_unsorted_3k_S3_L004_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L004_R1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S3_L004_R2_001.fastq.gz
-│   └── pbmc_unsorted_3k_S3_L004_R3_001.fastq.gz
-├── gex_L3
-│   ├── pbmc_unsorted_3k_S01_L003_I1_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S01_L003_I2_001.fastq.gz
-│   ├── pbmc_unsorted_3k_S01_L003_R1_001.fastq.gz
-│   └── pbmc_unsorted_3k_S01_L003_R2_001.fastq.gz
-└── gex_L4
-    ├── pbmc_unsorted_3k_S01_L004_I1_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L004_I2_001.fastq.gz
-    ├── pbmc_unsorted_3k_S01_L004_R1_001.fastq.gz
-    └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
-```
-
-### 3. Launch the conda environment
+### 2. Launch the conda environment
 
 In case you have not already, you need to activate the conda environment of our tool in order to use it. The command line to do so is the following:
 
@@ -164,8 +84,8 @@ For this section of the tutorial, we will use the file `libraries_list_GEX.tsv`,
 ```shell
 $ cat libraries_list_GEX.tsv
 batch capture sample fastqs
-1 L1 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/gex_L1
-1 L2 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/gex_L2
+1 L1 pbmc_unsorted_3k 00_TEST_DATA/pbmc_unsorted_3k/gex_L1
+1 L2 pbmc_unsorted_3k 00_TEST_DATA/pbmc_unsorted_3k/gex_L2
 ```
 
 ### 2. Set GEX config file
@@ -233,12 +153,11 @@ Lastly, the last parameters are related to output directory organization. Within
 - `directories`:
 
 
-
-For this tutorial, this is how the final config file looks like:
+For this tutorial, this is how the final config file looks like, look can take a look at `GEX_default_config_filled_out.yaml`:
 
 ```yaml
-reference: ~/cellranger-snakemake/tests/refdata-cellranger-arc-GRCh38-2024-A
-libraries_GEX: ~/cellranger-snakemake/tests/libraries_list_GEX.tsv
+reference: path/to/refdata-cellranger-arc-GRCh38-2024-A
+libraries_GEX: libraries_list_GEX.tsv
 HPC_mode: 'slurm'
 chemistry: ARC-v1
 mempercore: 8
@@ -368,7 +287,31 @@ directories:
 
 # ARC
 ### 1. Prepare ARC input files
+
+For the ARC workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger ARC [library csv files]() which contain paths to both GEX and ATAC fasta files. This file, which we will call `libraries_list_ARC.tsv` during this tutorial, follows the following format:
+
+| batch | capture | CSV                                |
+|-------|---------|------------------------------------|
+| A     | 1       | path/to/data/ATAC/ARC_library.csv/ |
+| A     | 2       | path/to/data/ATAC/ARC_library.csv/ |
+| A     | 3       | path/to/data/ATAC/ARC_library.csv/ |
+
+Column descriptions:
+- `batch`: batch ID for grouping captures
+- `capture`: capture identifier or lane on the 10X chip
+- `CSV`: path to ARC library CSV (contains paths to fastas for both GEX and ATAC)
+
+For this section of the tutorial, we will use the file `libraries_list_ARC.tsv`, which looks like this:
+
+```shell
+$ cat libraries_list_ARC.tsv
+batch	capture	CSV
+3	3A	00_TEST_DATA/pbmc_unsorted_3k_library.csv
+```
+
 ### 2. Set ARC config file
+
+
 ### 3. ARC Config file parameters
 
 ***
