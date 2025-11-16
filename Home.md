@@ -16,7 +16,15 @@ The tutorial is structured in three main sections: downloading the test dataset,
 - [GEX](#gex)
     - [1. Prepare GEX input files](#1-prepare-gex-input-files)
     - [2. Set GEX config file](#2-set-gex-config-file)
-    - [3. GEX Config file parameters](#3-gex-config-file-parameters)
+    - [3. 3. Understanding GEX Config File Parameters](#3-3-understanding-gex-config-file-parameters)
+      - [Required Paths](#required-paths)
+      - [HPC Scheduler Settings](#hpc-scheduler-settings)
+      - [Cell Ranger Count Settings](#cell-ranger-count-settings)
+      - [Output Directory Organization](#output-directory-organization)
+    - [4. Using the Tutorial Config File](#4-using-the-tutorial-config-file)
+      - [Edit the Config File for Your System](#edit-the-config-file-for-your-system)
+      - [Verify Your Config File](#verify-your-config-file)
+      - [Optional: Adjust for Your HPC Environment](#optional-adjust-for-your-hpc-environment)
 - [ATAC](#atac)
     - [1. Prepare ATAC input files](#1-prepare-atac-input-files)
     - [2. Set ATAC config file](#2-set-atac-config-file)
@@ -25,11 +33,12 @@ The tutorial is structured in three main sections: downloading the test dataset,
     - [1. Prepare ARC input files](#1-prepare-arc-input-files)
     - [2. Set ARC config file](#2-set-arc-config-file)
     - [3. ARC Config file parameters](#3-arc-config-file-parameters)
-- [Running the workflow](#running-the-workflow)
+- [Running GEX or ATAC](#running-gex-or-atac)
     - [1. Run a dry run](#1-run-a-dry-run)
     - [2. make a dag file](#2-make-a-dag-file)
     - [3. Run the tool!](#3-run-the-tool)
     - [4. Launching on HPC](#4-launching-on-hpc)
+- [Running ARC](#running-arc)
 
 ***
 
@@ -202,41 +211,72 @@ directories:
   CELLRANGERGEX_AGGR_DIR: 02_CELLRANGERGEX_AGGR
 ```
 
-### 3. GEX Config file parameters
+### 3. 3. Understanding GEX Config File Parameters
 
 Now that we have a default config file, it is necessary to update it to fit your dataset and computational environment. Here are descriptions of each parameter:
 
-**Necessary paths**:
+#### Required Paths
 
-These are paths to important files to start `cellranger-snakemake`:
-- `reference`: path to the reference transcriptome for the data you are working with built with [cellranger mkref](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-mr).
-- `libraries_GEX`: full path for the [`libraries_list_GEX.tsv`](#1-Prepare-GEX-input-files)
+These paths must be set correctly for `cellranger-snakemake` to run:
 
-**HPC scheduler settings**:
+- **`reference`**: Path to the reference transcriptome for the data you are working with, built with [cellranger mkref](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-mr)
+- **`libraries_GEX`**: Full path to the `libraries_list_GEX.tsv` file created in [Step 1](#1-prepare-gex-input-files)
 
-The next two parameters, ```HPC_mode``` and ```mempercore```, are related to HPC scheduler settings. ```HPC_mode``` can be either "slurm", "pbs", "sge", or "" for local. Once ```HPC_mode``` is set, you may specify how many GB of RAM per CPU core using ```mempercore```. Note that if ```HPC_mode``` is empty (running locally), ```mempercore``` must also be empty. 
+#### HPC Scheduler Settings
 
-- `HPC_mode`: "slurm", "pbs", "sge", or "" for local
-- `mempercore`: int or None
+Configure these parameters based on your computing environment:
 
-**[cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count) settings**
+- **`HPC_mode`**: Set to `"slurm"`, `"pbs"`, `"sge"`, or `""` (empty string) for local execution
+- **`mempercore`**: Amount of RAM (in GB) per CPU core (integer), or `""` (empty string) if running locally
 
-- `chemistry`: The `chemistry` parameter is used to specify the assay configuration for [cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
-- `normalize`: The next parameter, ```normalize```, is used to specify which normalization mode to be used during the [cellranger aggr](https://www.10xgenomics.com/support/software/cell-ranger/8.0/tutorials/outputs/cr-outputs-aggr-outputs) step of our workflow. The values can be either "mapped" or "none". Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) to learn how normalization mode may affect your data.
+> ⚠️ **Important**: If `HPC_mode` is empty (running locally), `mempercore` must also be empty.
 
-**Organizing output directories**
+#### Cell Ranger Count Settings
 
-Lastly, the last parameters are related to output directory organization.
+- **`chemistry`**: Specifies the assay configuration for [cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count). Default is `auto` (recommended). See the [10x Genomics documentation](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) for supported assay types.
 
-- `directories_suffix`:  add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
-- `directories`: specify a custom name for ```LOGS_DIR```, ```CELLRANGERGEX_COUNT_DIR```, and ```CELLRANGERGEX_AGGR_DIR```.
+- **`normalize`**: Normalization mode for the [cellranger aggr](https://www.10xgenomics.com/support/software/cell-ranger/8.0/tutorials/outputs/cr-outputs-aggr-outputs) step. Options are `"mapped"` or `"none"`. See [10x Genomics normalization docs](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) for details.
 
+#### Output Directory Organization
 
-For this tutorial, this is how the final config file looks like, look can take a look at `GEX_default_config_filled_out.yaml`:
+Customize where outputs are saved:
+
+- **`directories_suffix`**: Add a common suffix to all output directory names (optional)
+- **`directories`**: Customize names for `LOGS_DIR`, `CELLRANGERGEX_COUNT_DIR`, and `CELLRANGERGEX_AGGR_DIR`
+
+---
+
+### 4. Using the Tutorial Config File
+
+For this tutorial, we've provided a pre-configured file: **`GEX_default_config_filled_out.yaml`**
+
+Please `cp` it to a new file so you can modify it to your environment:
 
 ```bash
-$ cat GEX_default_config_filled_out.yaml
+cp GEX_default_config_filled_out.yaml GEX_default_config_filled_out_test.yaml
+```
+
+#### Edit the Config File for Your System
+
+Before running the workflow, you **must** update the `reference` path to match your environment:
+
+Update the `reference` line with your actual path:
+```yaml
+# Change this:
 reference: path/to/refdata-cellranger-arc-GRCh38-2024-A
+
+# To your actual path, e.g.:
+reference: /home/username/references/refdata-cellranger-arc-GRCh38-2024-A
+```
+
+#### Verify Your Config File
+
+After editing, your config file should look like this:
+```bash
+$ cat GEX_default_config_filled_out.yaml
+```
+```yaml
+reference: /your/actual/path/to/refdata-cellranger-arc-GRCh38-2024-A  # ← Update this!
 libraries_GEX: libraries_list_GEX.tsv
 HPC_mode: 'slurm'
 chemistry: ARC-v1
@@ -244,12 +284,29 @@ mempercore: 8
 normalize: none
 directories_suffix: none
 directories:
-  LOGS_DIR: 00_LOGS
-  CELLRANGERGEX_COUNT_DIR: 01_CELLRANGERGEX_COUNT
-  CELLRANGERGEX_AGGR_DIR: 02_CELLRANGERGEX_AGGR
+  LOGS_DIR: 00_TEST_DATA/00_LOGS
+  CELLRANGERGEX_COUNT_DIR: 00_TEST_DATA/01_CELLRANGERGEX_COUNT
+  CELLRANGERGEX_AGGR_DIR: 00_TEST_DATA/02_CELLRANGERGEX_AGGR
 ```
 
-**NOTICE** Here we changed the `chemistry` parameter to `ARC-v1` so that the GEX tutorial can be compatible with scRNA-seq data produced from the 10X dataset: [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). 
+> 📌 **Note**: The `chemistry` parameter is set to `ARC-v1` (instead of the default `auto`) to ensure compatibility with the multiome data from [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0).
+
+#### Optional: Adjust for Your HPC Environment
+
+If you're not using SLURM or running locally:
+```yaml
+# For local execution (no HPC scheduler):
+HPC_mode: ''
+mempercore: ''
+
+# For PBS:
+HPC_mode: 'pbs'
+mempercore: 8
+
+# For SGE:
+HPC_mode: 'sge'
+mempercore: 8
+```
 
 ***
 
@@ -396,8 +453,40 @@ batch	capture	CSV
 
 ***
 
-# Running the workflow 
+# Running GEX or ATAC
+
 ### 1. Run a dry run
+
+```bash
+# Dry run
+snakemake-run-cellranger --workflow GEX --config-file GEX_default_config_filled_out_test.yaml --dry-run
+```
+
 ### 2. make a dag file
+
+```bash
+# Generate workflow DAG
+snakemake-run-cellranger --workflow GEX --config-file GEX_default_config_filled_out_test.yaml --dag
+```
+
 ### 3. Run the tool!
+
+```bash
+# Local execution
+snakemake-run-cellranger --workflow GEX --config-file GEX_default_config_filled_out_test.yaml
+```
+
 ### 4. Launching on HPC
+```bash
+# HPC variables
+ACCOUNT=""
+PARTITION=""
+NODELIST=""
+
+# HPC execution
+snakemake-run-cellranger --workflow GEX \
+                         --config-file GEX_default_config_filled_out_test.yaml \
+                         --additional-params \"--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10\"$
+```
+
+# Running ARC
