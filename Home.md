@@ -1,12 +1,12 @@
-# Tutorial
+# Tutorial and development test dataset
 
-In this tutorial, we will teach you how to successfully run our tool with a publicly available dataset. Please, read this tutorial carefully and if any problems arise, feel free to [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) in case your situation has not been addressed previously. If you have not installed our tool yet, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
+In this wiki, we will teach you how to successfully run `snakemake-run-cellranger` with a publicly available single-cell dataset from 10X genomics. Additionally, this tutorial acts as a test dataset for any developers who want to contribute to the project. Please, read this tutorial carefully and if any problems arise, please [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) so we can improve it for all users. If you have not installed our tool yet, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
 
-The tutorial is structured in three main sections: retrieving the test dataset, preparing the input files, and running the tool. Feel free to skip to any section of interest with the following table of contents: 
+The tutorial is structured in three main sections: downloading the test dataset, preparing the input files, and running the tool. Feel free to skip to any section of interest with the following table of contents: 
 
 ## Table of Contents
 
-- [Tutorial](#tutorial)
+- [Tutorial and development test dataset](#tutorial-and-development-test-dataset)
   - [Table of Contents](#table-of-contents)
 - [Set up your tutorial and development environment](#set-up-your-tutorial-and-development-environment)
     - [1. Download PBMC 3k Dataset](#1-download-pbmc-3k-dataset)
@@ -39,16 +39,16 @@ This wiki tutorial will setup a test dataset for `cellranger-snakemake` for both
 
 ### 1. Download PBMC 3k Dataset
 
-For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/products/epi-multiome) 10x Genomics dataset called [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). This dataset is useful because it's multiomics, thus it will work with the GEX, ATAC, and ARC sections of this tutorial.
+For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/products/epi-multiome) 10x Genomics dataset called [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) - a multiome dataset that contains gene expression (GEX) and ATAC modalities.
 
-To start, please navigate to the test directory:
+To start, please navigate to the directory `cellranger-snakemake/tests/`. You can add in the path to where you cloned the repo here:
 
 ```bash
 CELLRANGER_PATH=""
 cd "${CELLRANGER_PATH}"/tests
 ```
 
-From here, we will download the test dataset:
+Now we will download the test dataset:
 
 ```bash
 # Create directory for downloaded files
@@ -72,7 +72,7 @@ cd ..
 
 ### 2. Verify initial download dataset Structure
 
-After extraction, your `00_TEST_DATA` directory should contain:
+After extraction, your `00_TEST_DATA/` directory should contain the following:
 
 ```bash
 $ tree 00_TEST_DATA/pbmc_unsorted_3k/
@@ -107,7 +107,7 @@ $ tree 00_TEST_DATA/pbmc_unsorted_3k/
 
 ### 3. Re-organize the directory structure for GEX and ATAC testing
 
-Here we will subset and rearrange the 10x multiome ARC test [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) dataset to include separate GEX and ATAC test datasets: 
+Here we will subset and rearrange the 10x multiome ARC dataset ([PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0)) into separate GEX and ATAC test datasets: 
 
 ```bash
 cd "${CELLRANGER_PATH}"/tests/00_TEST_DATA/pbmc_unsorted_3k/
@@ -129,7 +129,7 @@ cd -
 
 ### 2. Launch the conda environment
 
-In case you have not already, you need to activate the conda environment of our tool in order to use it. The command line to do so is the following:
+In case you have not already, please activate the `cellranger-snakemake` conda environment with the following command:
 
 ```bash
 conda activate cellranger-snakemake
@@ -149,7 +149,7 @@ You may skip to the data modality of your interest: [GEX](#GEX), [ATAC](#ATAC), 
 # GEX
 ### 1. Prepare GEX input files 
 
-For the GEX workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries. This file, which we will call `libraries_list_GEX.tsv` during this tutorial, follows the following format:
+For the GEX workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries called `libraries_list_GEX.tsv`. Here is the format:
 
 | batch | capture | sample  | fastqs                   |
 |-------|---------|---------|--------------------------|
@@ -174,13 +174,13 @@ batch	capture	sample	fastqs
 
 ### 2. Set GEX config file
 
-For the config file necessary for this workflow, you will first need to generate it. To do so, run the following command line:
+To start this workflow you will need a config file. You can generate a new one with the following command:
 
 ```bash
 snakemake-run-cellranger --workflow GEX --get-default-config
 ```
 
-By default, our tool will create a config file named `GEX_default_config.yaml` but if you want to personalize it, just add a name after the `--get-default-config` flag, like so:
+By default, `snakemake-run-cellranger` will create a config file named `GEX_default_config.yaml` but if you want to personalize it, just add a name after the `--get-default-config` flag, like so:
 
 ```bash
 snakemake-run-cellranger --workflow GEX --get-default-config GEX_config.yaml
@@ -204,7 +204,7 @@ directories:
 
 ### 3. GEX Config file parameters
 
-Now that we have a default config file, it is necessary to update it with the data we have. Here are descriptions of each parameter:
+Now that we have a default config file, it is necessary to update it to fit your dataset and computational environment. Here are descriptions of each parameter:
 
 **Necessary paths**:
 
@@ -221,25 +221,21 @@ The next two parameters, ```HPC_mode``` and ```mempercore```, are related to HPC
 
 **[cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count) settings**
 
-The `chemistry` parameter is used to specify the assay configuration for [cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
-
-The next parameter, ```normalize```, is used to specify which normalization mode to be used during the [cellranger aggr](https://www.10xgenomics.com/support/software/cell-ranger/8.0/tutorials/outputs/cr-outputs-aggr-outputs) step of our workflow. The values can be either "mapped" or "none". Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) to learn how normalization mode may affect your data.
-
-
-- `chemistry`:
-- `normalize`:
+- `chemistry`: The `chemistry` parameter is used to specify the assay configuration for [cellranger count](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-gex-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
+- `normalize`: The next parameter, ```normalize```, is used to specify which normalization mode to be used during the [cellranger aggr](https://www.10xgenomics.com/support/software/cell-ranger/8.0/tutorials/outputs/cr-outputs-aggr-outputs) step of our workflow. The values can be either "mapped" or "none". Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) to learn how normalization mode may affect your data.
 
 **Organizing output directories**
 
-Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERGEX_COUNT_DIR```, and ```CELLRANGERGEX_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
+Lastly, the last parameters are related to output directory organization.
 
-- `directories_suffix`:
-- `directories`:
+- `directories_suffix`:  add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
+- `directories`: specify a custom name for ```LOGS_DIR```, ```CELLRANGERGEX_COUNT_DIR```, and ```CELLRANGERGEX_AGGR_DIR```.
 
 
 For this tutorial, this is how the final config file looks like, look can take a look at `GEX_default_config_filled_out.yaml`:
 
-```yaml
+```bash
+$ cat GEX_default_config_filled_out.yaml
 reference: path/to/refdata-cellranger-arc-GRCh38-2024-A
 libraries_GEX: libraries_list_GEX.tsv
 HPC_mode: 'slurm'
@@ -253,7 +249,7 @@ directories:
   CELLRANGERGEX_AGGR_DIR: 02_CELLRANGERGEX_AGGR
 ```
 
-**NOTICE** Here we changed the `chemistry` parameter to `ARC-v1` so that the GEX tutorial can be compatible with single cell RNAseq data produced from the 10X dataset: [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). 
+**NOTICE** Here we changed the `chemistry` parameter to `ARC-v1` so that the GEX tutorial can be compatible with scRNA-seq data produced from the 10X dataset: [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). 
 
 ***
 
