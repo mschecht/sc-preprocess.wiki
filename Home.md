@@ -11,12 +11,13 @@ The tutorial is structured in three main sections: downloading the test dataset,
 - [Set up your tutorial and development environment](#set-up-your-tutorial-and-development-environment)
     - [1. Download PBMC 3k Dataset](#1-download-pbmc-3k-dataset)
     - [2. Verify initial download dataset Structure](#2-verify-initial-download-dataset-structure)
-    - [3. Re-organize the directory structure for GEX and ATAC testing](#3-re-organize-the-directory-structure-for-gex-and-atac-testing)
+    - [3. Re-organize the directory structure for GEX/ATAC and ARC testing](#3-re-organize-the-directory-structure-for-gexatac-and-arc-testing)
     - [2. Launch the conda environment](#2-launch-the-conda-environment)
-- [GEX](#gex)
+- [Setting up your environment for GEX, ATAC, and ARC workflow](#setting-up-your-environment-for-gex-atac-and-arc-workflow)
     - [1. Prepare GEX input files](#1-prepare-gex-input-files)
-    - [2. Set GEX config file](#2-set-gex-config-file)
-    - [3. 3. Understanding GEX Config File Parameters](#3-3-understanding-gex-config-file-parameters)
+      - [Prepare ARC input files](#prepare-arc-input-files)
+    - [2. Setup config files](#2-setup-config-files)
+    - [3. Understanding GEX Config File Parameters](#3-understanding-gex-config-file-parameters)
       - [Required Paths](#required-paths)
       - [HPC Scheduler Settings](#hpc-scheduler-settings)
       - [Cell Ranger Count Settings](#cell-ranger-count-settings)
@@ -25,20 +26,16 @@ The tutorial is structured in three main sections: downloading the test dataset,
       - [Edit the Config File for Your System](#edit-the-config-file-for-your-system)
       - [Verify Your Config File](#verify-your-config-file)
       - [Optional: Adjust for Your HPC Environment](#optional-adjust-for-your-hpc-environment)
-- [ATAC](#atac)
-    - [1. Prepare ATAC input files](#1-prepare-atac-input-files)
-    - [2. Set ATAC config file](#2-set-atac-config-file)
-    - [3. ATAC Config file parameters](#3-atac-config-file-parameters)
-- [ARC](#arc)
-    - [1. Prepare ARC input files](#1-prepare-arc-input-files)
-    - [2. Set ARC config file](#2-set-arc-config-file)
-    - [3. ARC Config file parameters](#3-arc-config-file-parameters)
 - [Running GEX or ATAC](#running-gex-or-atac)
     - [1. Run a dry run](#1-run-a-dry-run)
     - [2. make a dag file](#2-make-a-dag-file)
     - [3. Run the tool!](#3-run-the-tool)
     - [4. Launching on HPC](#4-launching-on-hpc)
 - [Running ARC](#running-arc)
+    - [1. Run a dry run](#1-run-a-dry-run-1)
+    - [2. make a dag file](#2-make-a-dag-file-1)
+    - [3. Run the tool!](#3-run-the-tool-1)
+    - [4. Launching on HPC](#4-launching-on-hpc-1)
 
 ***
 
@@ -114,7 +111,7 @@ $ tree 00_TEST_DATA/pbmc_unsorted_3k/
     └── pbmc_unsorted_3k_S01_L004_R2_001.fastq.gz
 ```
 
-### 3. Re-organize the directory structure for GEX and ATAC testing
+### 3. Re-organize the directory structure for GEX/ATAC and ARC testing
 
 Here we will subset and rearrange the 10x multiome ARC dataset ([PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0)) into separate GEX and ATAC test datasets: 
 
@@ -136,6 +133,15 @@ cp gex/pbmc_unsorted_3k_S01_L004_* gex_L4/
 cd - 
 ```
 
+Also, edit `pbmc_unsorted_3k_library.csv` and add absolute paths to the fastqs column
+
+```bash
+$ cat tests/00_TEST_DATA/pbmc_unsorted_3k_library.csv
+fastqs,sample,library_type
+/path/to/fastqs/pbmc_unsorted_3k/gex,pbmc_unsorted_3k,Gene Expression
+/path/to/fastqs/pbmc_unsorted_3k/atac,pbmc_unsorted_3k,Chromatin Accessibility
+```
+
 ### 2. Launch the conda environment
 
 In case you have not already, please activate the `cellranger-snakemake` conda environment with the following command:
@@ -153,10 +159,13 @@ snakemake-run-cellranger --help
 In case the command line above does not work, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
 ***
 
-You may skip to the data modality of your interest: [GEX](#GEX), [ATAC](#ATAC), [ARC](#ARC).
+You may skip to the data modality of your interest: [GEX and ATAC](#gex-and-atac) or [ARC](#arc).
 
-# GEX
-### 1. Prepare GEX input files 
+# Setting up your environment for GEX, ATAC, and ARC workflow
+
+> 📌 **Note**: This section works the same for either GEX or ATAC and has a few modifications for ARC which we note below. We will explain it with the GEX example but have all the tutorial files ready for ATAC and ARC for your convenience. 
+
+### 1. Prepare GEX input files
 
 For the GEX workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries called `libraries_list_GEX.tsv`. Here is the format:
 
@@ -181,7 +190,31 @@ batch	capture	sample	fastqs
 1	L4	pbmc_unsorted_3k	00_TEST_DATA/pbmc_unsorted_3k/gex_L4
 ```
 
-### 2. Set GEX config file
+#### Prepare ARC input files
+
+For the ARC workflow, the input file is a little bit different. You will need to create a tab-separated file that contains the metadata and paths for to cellranger ARC [library csv files](https://www.10xgenomics.com/support/software/cell-ranger-arc/latest/analysis/running-pipelines/single-library-analysis#create-a-libraries-csv-file) (files that contain paths the ATAC and GEX FASTQ files). This file, which we will call `libraries_list_ARC.tsv` during this tutorial, follows the following format:
+
+| batch | capture | CSV                                |
+|-------|---------|------------------------------------|
+| A     | 1       | path/to/data/ATAC/ARC_library.csv/ |
+| A     | 2       | path/to/data/ATAC/ARC_library.csv/ |
+| A     | 3       | path/to/data/ATAC/ARC_library.csv/ |
+
+Column descriptions:
+- `batch`: batch ID for grouping captures
+- `capture`: capture identifier or lane on the 10X chip
+- `CSV`: path to ARC library CSV (contains paths to fastas for both GEX and ATAC)
+
+For this section of the tutorial, we will use the file `libraries_list_ARC.tsv`, which looks like this:
+
+```shell
+$ cat libraries_list_ARC.tsv
+batch	capture	CSV
+3	3A	00_TEST_DATA/pbmc_unsorted_3k_library.csv
+```
+
+### 2. Setup config files
+
 
 To start this workflow you will need a config file. You can generate a new one with the following command:
 
@@ -211,7 +244,7 @@ directories:
   CELLRANGERGEX_AGGR_DIR: 02_CELLRANGERGEX_AGGR
 ```
 
-### 3. 3. Understanding GEX Config File Parameters
+### 3. Understanding GEX Config File Parameters
 
 Now that we have a default config file, it is necessary to update it to fit your dataset and computational environment. Here are descriptions of each parameter:
 
@@ -271,14 +304,14 @@ reference: /home/username/references/refdata-cellranger-arc-GRCh38-2024-A
 
 #### Verify Your Config File
 
-After editing, your config file should look like this:
+After editing, your config file should look something like this:
 ```bash
 $ cat GEX_default_config_filled_out.yaml
 ```
 ```yaml
 reference: /your/actual/path/to/refdata-cellranger-arc-GRCh38-2024-A  # ← Update this!
 libraries_GEX: libraries_list_GEX.tsv
-HPC_mode: 'slurm'
+HPC_mode: 'slurm' # ← Update this if you want to use your HPC!
 chemistry: ARC-v1
 mempercore: 8
 normalize: none
@@ -307,149 +340,6 @@ mempercore: 8
 HPC_mode: 'sge'
 mempercore: 8
 ```
-
-***
-
-# ATAC
-### 1. Prepare ATAC input files
-
-For the ATAC workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger libraries. This file, which we will call `libraries_list_ATAC.tsv` during this tutorial, follows the following format:
-
-| batch | capture | sample  | fastqs                   |
-|-------|---------|---------|--------------------------|
-| A     | 1       | ABC-A-1 | path/to/data/ATAC/fastqs/ |
-| A     | 2       | IJK-A-2 | path/to/data/ATAC/fastqs/ |
-| B     | 1       | XYZ-A-1 | path/to/data/ATAC/fastqs/ |
-
-Column descriptions:
-- `batch`: batch ID for grouping captures
-- `capture`: capture identifier or lane on the 10X chip
-- `sample`: prefix of the filenames of FASTQs to select
-- `fastqs`: full path(s) to where the input FASTQ files are located - if providing multiple paths, separate them with commas.
-
-For this section of the tutorial, we will use the file `libraries_list_ATAC.tsv`, which looks like this:
-
-```shell
-$ cat libraries_list_ATAC.tsv
-batch capture sample fastqs
-1 L3 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L3
-1 L4 pbmc_unsorted_3k path/to/cellranger-snakemake/tests/test_data/pbmc_unsorted_3k/atac_L4
-```
-
-### 2. Set ATAC config file
-
-For the config file necessary for this workflow, you will first need to generate it. To do so, run the following command line:
-
-```
-snakemake-run-cellranger --workflow ATAC --get-default-config
-```
-
-By default, our tool will create a config file named `ATAC_default_config.yaml` but if you want to personalize it, just add a name after the `--get-default-config` flag, like so:
-
-```
-snakemake-run-cellranger --workflow ATAC --get-default-config ATAC_config.yaml
-```
-
-Once generated, your config file by default will look like this:
-
-```yaml
-reference: /path/to/cellranger-reference
-libraries_ATAC: /path/to/libraries_list_ATAC.tsv
-HPC_mode: ''
-chemistry: auto
-mempercore: ''
-normalize: none
-directories_suffix: none
-directories:
-  LOGS_DIR: 00_LOGS
-  CELLRANGERATAC_COUNT_DIR: 01_CELLRANGERATAC_COUNT
-  CELLRANGERATAC_AGGR_DIR: 02_CELLRANGERATAC_AGGR
-```
-
-### 3. ATAC Config file parameters
-
-Now that we have a default config file, it is necessary to update it with the data we have. Here are descriptions of each parameter:
-
-**Necessary paths**:
-
-These are paths to important files to start `cellranger-snakemake`:
-- `reference`: path to the reference transcriptome for the data you are working with built with [cellranger-atac mkref](https://www.10xgenomics.com/support/cn/software/cell-ranger-atac/2.1/tutorials/inputs/creating-a-reference-package-mkref).
-- `libraries_ATAC`: full path for the [`libraries_list_ATAC.tsv`](#1-Prepare-ATAC-input-files)
-
-**HPC scheduler settings**:
-
-The next two parameters, ```HPC_mode``` and ```mempercore```, are related to HPC scheduler settings. ```HPC_mode``` can be either "slurm", "pbs", "sge", or "" for local. Once ```HPC_mode``` is set, you may specify how many GB of RAM per CPU core using ```mempercore```. Note that if ```HPC_mode``` is empty (running locally), ```mempercore``` must also be empty. 
-
-- `HPC_mode`: "slurm", "pbs", "sge", or "" for local
-- `mempercore`: int or None
-
-**[cellranger-atac count](https://www.10xgenomics.com/support/software/cell-ranger-atac/2.1/tutorials/running-pipelines/single-library-analysis-count) settings**
-
-The `chemistry` parameter is used to specify the assay configuration for [cellranger-atac count](https://www.10xgenomics.com/support/software/cell-ranger-atac/2.1/tutorials/running-pipelines/single-library-analysis-count). By default the value is set to ```auto```, which is the recommended mode. Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/resources/cr-command-line-arguments) to learn which assay types are supported.
-
-The next parameter, ```normalize```, is used to specify which normalization mode to be used during the [cellranger-atac aggr](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr) step of our workflow. The values can be either "mapped" or "none". Please refer to the official [10x Genomics website](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/running-pipelines/cr-3p-aggr#depth_normalization) to learn how normalization mode may affect your data.
-
-
-- `chemistry`:
-- `normalize`:
-
-**Organizing output directories**
-
-Lastly, the last parameters are related to output directory organization. Within ```directories:```, you may specify a custom name for ```LOGS_DIR```, ```CELLRANGERATAC_COUNT_DIR```, and ```CELLRANGERATAC_AGGR_DIR```. You may use the default directory names, or customize them as you seem fit by modifying only the values. Additionally, you may add a custom common suffix for all directories by adding a value to ```directories_suffix```. 
-
-- `directories_suffix`:
-- `directories`:
-
-
-
-For this tutorial, this is how the final config file looks like:
-
-```yaml
-reference: ~/cellranger-snakemake/tests/refdata-cellranger-arc-GRCh38-2024-A
-libraries_ATAC: ~/cellranger-snakemake/tests/libraries_list_ATAC.tsv
-HPC_mode: 'slurm'
-chemistry: ARC-v1
-mempercore: 8
-normalize: none
-directories_suffix: none
-directories:
-  LOGS_DIR: 00_LOGS
-  CELLRANGERATAC_COUNT_DIR: 01_CELLRANGERATAC_COUNT
-  CELLRANGERATAC_AGGR_DIR: 02_CELLRANGERATAC_AGGR
-```
-
-**NOTICE** Here we changed the `chemistry` parameter to `ARC-v1` so that the ATAC tutorial can be compatible with single cell RNAseq data produced from the 10X dataset: [PBMC from a Healthy Donor - No Cell Sorting (3k)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0). 
-
-***
-
-# ARC
-### 1. Prepare ARC input files
-
-For the ARC workflow, you will need to create a tab-separated file that contains the metadata and paths for your cellranger ARC [library csv files]() which contain paths to both GEX and ATAC fasta files. This file, which we will call `libraries_list_ARC.tsv` during this tutorial, follows the following format:
-
-| batch | capture | CSV                                |
-|-------|---------|------------------------------------|
-| A     | 1       | path/to/data/ATAC/ARC_library.csv/ |
-| A     | 2       | path/to/data/ATAC/ARC_library.csv/ |
-| A     | 3       | path/to/data/ATAC/ARC_library.csv/ |
-
-Column descriptions:
-- `batch`: batch ID for grouping captures
-- `capture`: capture identifier or lane on the 10X chip
-- `CSV`: path to ARC library CSV (contains paths to fastas for both GEX and ATAC)
-
-For this section of the tutorial, we will use the file `libraries_list_ARC.tsv`, which looks like this:
-
-```shell
-$ cat libraries_list_ARC.tsv
-batch	capture	CSV
-3	3A	00_TEST_DATA/pbmc_unsorted_3k_library.csv
-```
-
-### 2. Set ARC config file
-
-
-### 3. ARC Config file parameters
 
 ***
 
@@ -486,7 +376,41 @@ NODELIST=""
 # HPC execution
 snakemake-run-cellranger --workflow GEX \
                          --config-file GEX_default_config_filled_out_test.yaml \
-                         --additional-params \"--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10\"$
+                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
 ```
 
 # Running ARC
+
+### 1. Run a dry run
+
+```bash
+# Dry run
+snakemake-run-cellranger --workflow ARC --config-file ARC_default_config_filled_out_test.yaml --dry-run
+```
+
+### 2. make a dag file
+
+```bash
+# Generate workflow DAG
+snakemake-run-cellranger --workflow ARC --config-file ARC_default_config_filled_out_test.yaml --dag
+```
+
+### 3. Run the tool!
+
+```bash
+# Local execution
+snakemake-run-cellranger --workflow ARC --config-file ARC_default_config_filled_out_test.yaml
+```
+
+### 4. Launching on HPC
+```bash
+# HPC variables
+ACCOUNT=""
+PARTITION=""
+NODELIST=""
+
+# HPC execution
+snakemake-run-cellranger --workflow ARC \
+                         --config-file ARC_default_config_filled_out_test.yaml \
+                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
+```
