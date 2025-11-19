@@ -1,6 +1,6 @@
 # Tutorial and development test dataset
 
-In this wiki, we will teach you how to successfully run `snakemake-run-cellranger` with a publicly available single-cell dataset from 10X genomics. Additionally, this tutorial acts as a test dataset for any developers who want to contribute to the project. Please, read this tutorial carefully and if any problems arise, please [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) so we can improve it for all users. If you have not installed our tool yet, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
+In this wiki, we will teach you how to successfully run `snakemake-run-cellranger` with a publicly available single-cell dataset from 10X genomics. Additionally, this tutorial acts as a test dataset for any developers who want to contribute to the project. Please, read this tutorial carefully and if any problems arise, [create a new issue](https://github.com/mschecht/cellranger-snakemake/issues) so we can improve it for all users. If you have not installed our tool yet, please refer to the [installation instructions](https://github.com/mschecht/cellranger-snakemake?tab=readme-ov-file#installation-instructions) on the main page.
 
 The tutorial is structured in three main sections: downloading the test dataset, preparing the input files, and running the tool. Feel free to skip to any section of interest with the following table of contents: 
 
@@ -45,7 +45,7 @@ This wiki tutorial will setup a test dataset for `cellranger-snakemake` for both
 
 ### 1. Download PBMC 3k Dataset
 
-For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/products/epi-multiome) 10x Genomics dataset called [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) - a multiome dataset that contains gene expression (GEX) and ATAC modalities.
+For this tutorial, we are going to use a publicly available [Epi Multiome ATAC + Gene Expression](https://www.10xgenomics.com/products/epi-multiome) 10x Genomics dataset called [PBMC 3k (no cell sorting)](https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-3-k-1-standard-2-0-0) - a multiome dataset that contains gene expression (GEX) and ATAC modalities. Furthermore, we are also going to utilize a shared [public reference](https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads) from 10x Genomics that works for both GEX, ATAC, and ARC. 
 
 To start, please navigate to the directory `cellranger-snakemake/tests/`. You can add in the path to where you cloned the repo here:
 
@@ -54,7 +54,7 @@ CELLRANGER_PATH=""
 cd "${CELLRANGER_PATH}"/tests
 ```
 
-Now we will download the test dataset:
+Now we will download the test dataset and the reference:
 
 ```bash
 # Create directory for downloaded files
@@ -67,11 +67,16 @@ wget https://s3-us-west-2.amazonaws.com/10x.files/samples/cell-arc/2.0.0/pbmc_un
 # Download library CSV file
 wget https://cf.10xgenomics.com/samples/cell-arc/2.0.0/pbmc_unsorted_3k/pbmc_unsorted_3k_library.csv
 
-# Extract the FASTQ files
+# Download reference (tar.gz archive)
+wget https://cf.10xgenomics.com/supp/cell-arc/refdata-cellranger-arc-GRCh38-2024-A.tar.gz
+
+# Extract the FASTQ files and reference
 tar -xf pbmc_unsorted_3k_fastqs.tar
+tar -xzf refdata-cellranger-arc-GRCh38-2024-A.tar.gz
 
 # Clean up
 rm pbmc_unsorted_3k_fastqs.tar
+rm refdata-cellranger-arc-GRCh38-2024-A.tar.gz
 
 cd ..
 ```
@@ -118,13 +123,13 @@ Here we will subset and rearrange the 10x multiome ARC dataset ([PBMC 3k (no cel
 ```bash
 cd "${CELLRANGER_PATH}"/tests/00_TEST_DATA/pbmc_unsorted_3k/
 
-# subset ATAC test data
+# Subset ATAC test data
 mkdir atac_L3
 mkdir atac_L4
 cp atac/pbmc_unsorted_3k_S3_L003_* atac_L3/
 cp atac/pbmc_unsorted_3k_S3_L004_* atac_L4/
 
-# subset GEX data
+# Subset GEX data
 mkdir gex_L3
 mkdir gex_L4
 cp gex/pbmc_unsorted_3k_S01_L003_* gex_L3/
@@ -371,12 +376,11 @@ snakemake-run-cellranger --workflow GEX --config-file GEX_default_config_filled_
 # HPC variables
 ACCOUNT=""
 PARTITION=""
-NODELIST=""
 
 # HPC execution
 snakemake-run-cellranger --workflow GEX \
                          --config-file GEX_default_config_filled_out_test.yaml \
-                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
+                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
 ```
 
 # Running ARC
@@ -407,10 +411,9 @@ snakemake-run-cellranger --workflow ARC --config-file ARC_default_config_filled_
 # HPC variables
 ACCOUNT=""
 PARTITION=""
-NODELIST=""
 
 # HPC execution
 snakemake-run-cellranger --workflow ARC \
                          --config-file ARC_default_config_filled_out_test.yaml \
-                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --nodelist $NODELIST --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
+                         --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
 ```
