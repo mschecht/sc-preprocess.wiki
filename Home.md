@@ -417,3 +417,21 @@ snakemake-run-cellranger --workflow ARC \
                          --config-file ARC_default_config_filled_out_test.yaml \
                          --additional-params "--cluster 'sbatch -J {rule} --account=$ACCOUNT --partition=$PARTITION --ntasks=1 --cpus-per-task=12 --mem=40G' --jobs 10"
 ```
+
+# Debugging
+
+## Unlocking a directory
+
+Sometimes is a snakemake workflow ends prematurely, `snakemake` will lock the directory and you will get a message like this: 
+
+```bash
+Error: Directory cannot be locked. This usually means that another Snakemake instance is running on this directory. Another possibility is that a previous run exited unexpectedly.
+```
+
+You can fix this by using the `--additional-params` command, which passes snakemake arguments directly to snakemake. 
+
+Run the following command to unlock the directory so you can restart the workflow.
+
+```bash
+snakemake-run-cellranger --workflow ARC --config-file ARC_default_config_filled_out_test.yaml --additional-params="--unlock"
+```
