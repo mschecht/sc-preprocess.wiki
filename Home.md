@@ -19,6 +19,7 @@ The tutorial is structured in three main sections: downloading the test dataset,
     - [2. Setup config files](#2-setup-config-files)
     - [3. Understanding GEX Config File Parameters](#3-understanding-gex-config-file-parameters)
       - [Required Paths](#required-paths)
+      - [Rule resources settings](#rule-resources-settings)
       - [HPC Scheduler Settings](#hpc-scheduler-settings)
       - [Cell Ranger Count Settings](#cell-ranger-count-settings)
       - [Output Directory Organization](#output-directory-organization)
@@ -36,6 +37,8 @@ The tutorial is structured in three main sections: downloading the test dataset,
     - [2. make a dag file](#2-make-a-dag-file-1)
     - [3. Run the tool!](#3-run-the-tool-1)
     - [4. Launching on HPC](#4-launching-on-hpc-1)
+- [Debugging](#debugging)
+  - [Unlocking a directory](#unlocking-a-directory)
 
 ***
 
@@ -238,10 +241,13 @@ Once generated, your config file by default will look like this:
 ```yaml
 reference: /path/to/cellranger-reference
 libraries_GEX: /path/to/libraries_list_GEX.tsv
-HPC_mode: ''
+HPC_mode: local
 chemistry: auto
 mempercore: ''
 normalize: none
+resources:
+  mem_gb: 32
+  tmpdir: ''
 directories_suffix: none
 directories:
   LOGS_DIR: 00_LOGS
@@ -259,6 +265,11 @@ These paths must be set correctly for `cellranger-snakemake` to run:
 
 - **`reference`**: Path to the reference transcriptome for the data you are working with, built with [cellranger mkref](https://www.10xgenomics.com/support/software/cell-ranger/latest/tutorials/cr-tutorial-mr)
 - **`libraries_GEX`**: Full path to the `libraries_list_GEX.tsv` file created in [Step 1](#1-prepare-gex-input-files)
+
+#### Rule resources settings
+
+- **`mem_gb`** set memory resources to be passed to all rules in the workflow
+- **`tmpdir`**: adjust where snakemake will put `tmp` files. By default, we will run the python command `gettempdir()`
 
 #### HPC Scheduler Settings
 
@@ -320,6 +331,9 @@ HPC_mode: 'slurm' # ← Update this if you want to use your HPC!
 chemistry: ARC-v1
 mempercore: 8
 normalize: none
+resources:
+  mem_gb: 32
+  tmpdir: ''
 directories_suffix: none
 directories:
   LOGS_DIR: 00_TEST_DATA/00_LOGS
