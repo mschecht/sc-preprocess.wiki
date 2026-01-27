@@ -30,6 +30,7 @@ This wiki will explain how to successfully run `snakemake-run-cellranger` and ac
     - [Install and link Cell Ranger to the conda environment](#install-and-link-cell-ranger-to-the-conda-environment)
   - [Check installations](#check-installations)
   - [Export env yaml](#export-env-yaml)
+  - [Generate consensus VCF from test data](#generate-consensus-vcf-from-test-data)
 
 ***
 
@@ -125,13 +126,26 @@ resources:
 directories_suffix: none
 cellranger_gex:
   enabled: true
-  reference: /project/lbarreiro/SHARED/PROGRAMS/cellranger-9.0.1/external/cellranger_tiny_ref
+  reference: /path/to/cellranger-9.0.1/external/cellranger_tiny_ref
   libraries: 00_TEST_DATA_GEX/libraries_list_gex.tsv
   chemistry: auto
   normalize: none
   create-bam: false
   threads: 10
   mem_gb: 64
+demultiplexing:
+  enabled: true
+  method: vireo
+  vireo:
+    donors: 2
+    cellsnp:
+      vcf: /path/to/vcf/file.vcf.gz
+      threads: 4
+      min_maf: 0.0
+      min_count: 1
+      umi_tag: Auto
+      cell_tag: CB
+      gzip: true
 doublet_detection:
   enabled: false
   method: scrublet
@@ -410,4 +424,29 @@ conda env export --name snakemake8 | grep -v "^prefix:" > environment.yaml
 
 # Export without builds (more portable)
 conda env export --name snakemake8 --no-builds | grep -v "^prefix:" > environment_portable.yaml
-````
+```
+
+## Generate consensus VCF from test data
+
+```bash
+cd /project/lbarreiro/USERS/mschechter/github/cellranger-snakemake/tests
+
+# Make consensus VCF with bcftools
+
+# Demux with cellsnp-lite + vireo
+cellsnp-lite \
+    -s test_output_gex/01_CELLRANGERGEX_COUNT/1_L001/outs/possorted_genome_bam.bam \
+    -b test_output_gex/01_CELLRANGERGEX_COUNT/1_L001/outs/filtered_feature_bc_matrix/barcodes.tsv.gz \
+    -O cellsnp_output_L001 \
+    -R /project/lbarreiro/USERS/daniel/cellranger-snakemake/tests/L001.vcf.gz \
+    -p 4 \
+    --minMAF 0.0 \
+    --minCOUNT 1 \
+    --UMItag Auto \
+    --cellTAG CB \
+    --gzip
+
+pip install -U vireoSNP
+vireo -c cellsnp_output_L001 -N 2 -o vireo_output_L001_k2
+
+```
